@@ -27,17 +27,29 @@ La mod va nella cartella `~/.claude/skills/contesto`:
 - Windows: `C:\Users\<tuo-nome>\.claude\skills\contesto`
 - macOS / Linux: `/Users/<tuo-nome>/.claude/skills/contesto` oppure `/home/<tuo-nome>/.claude/skills/contesto`
 
+Se la cartella `contesto` esiste già (per esempio da un'installazione precedente), cancellala prima di installare.
+
 ### Con git (consigliato)
+
+**Windows (PowerShell):**
+
+```
+git clone https://github.com/Pietro-Raimondi/ModContextDetail.git "$HOME\.claude\skills\contesto"
+```
+
+**macOS / Linux (o Git Bash su Windows):**
 
 ```
 git clone https://github.com/Pietro-Raimondi/ModContextDetail.git ~/.claude/skills/contesto
 ```
 
+> Su Windows non usare `~` in PowerShell o nel Prompt dei comandi: git non lo capisce e creerebbe una cartella chiamata `~` dove ti trovi.
+
 ### Senza git
 
 1. Su GitHub premi **Code → Download ZIP**.
-2. Estrai lo ZIP.
-3. Rinomina la cartella estratta in `contesto` e spostala in `~/.claude/skills/`.
+2. Estrai lo ZIP: otterrai una cartella `ModContextDetail-main`.
+3. Rinominala in `contesto` e spostala in `~/.claude/skills/` (se la cartella `skills` non c'è, creala).
 
 ### Controllo
 
@@ -54,7 +66,16 @@ Alla fine la cartella deve contenere:
 └── LICENSE
 ```
 
-Se vuoi, verifica che sia tutto a posto:
+Se vuoi, verifica che sia tutto a posto.
+
+**Windows (PowerShell):**
+
+```
+claude plugin validate "$HOME\.claude\skills\contesto"
+claude plugin test "$HOME\.claude\skills\contesto"
+```
+
+**macOS / Linux (o Git Bash su Windows):**
 
 ```
 claude plugin validate ~/.claude/skills/contesto
