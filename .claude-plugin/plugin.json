@@ -1,0 +1,6 @@
+{
+  "name": "contesto",
+  "version": "0.3.0",
+  "description": "Pannello laterale che mostra cosa occupa il contesto",
+  "types": "./types/index.d.ts"
+}
