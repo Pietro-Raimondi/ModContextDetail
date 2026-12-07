@@ -30,7 +30,7 @@ La mod va nella cartella `~/.claude/skills/contesto`:
 ### Con git (consigliato)
 
 ```
-git clone https://github.com/<UTENTE>/<REPO>.git ~/.claude/skills/contesto
+git clone https://github.com/Pietro-Raimondi/ModContextDetail.git ~/.claude/skills/contesto
 ```
 
 ### Senza git
