@@ -2,6 +2,8 @@
 
 Una mod per [Claude Code](https://claude.com/claude-code) che aggiunge un pannello laterale con quello che occupa la finestra di contesto della sessione: quanto spazio è usato, quanto ne resta e chi lo sta consumando.
 
+<img src="docs/screenshot.png" alt="Il pannello Contesto: percentuale occupata, categorie, server MCP, skill, conversazione e file di memoria" width="360">
+
 > Progetto personale, non ufficiale e non collegato ad Anthropic.
 
 ## Cosa mostra
@@ -62,6 +64,7 @@ Alla fine la cartella deve contenere:
 ├── hooks/register.tsx
 ├── types/index.d.ts
 ├── contesto.test.tsx
+├── docs/screenshot.png
 ├── README.md
 └── LICENSE
 ```
