@@ -1,0 +1,6 @@
+{
+  "name": "pietro-raimondi",
+  "description": "Mod per Claude Code di Pietro Raimondi",
+  "owner": { "name": "Pietro Raimondi" },
+  "plugins": [{ "name": "contesto", "source": "./" }]
+}
