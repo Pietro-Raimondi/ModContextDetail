@@ -1,0 +1,12 @@
+# Dipendenze e file generati
+node_modules/
+*.log
+
+# Impostazioni locali e segreti
+.claude/settings.local.json
+.env
+.env.*
+
+# File di sistema
+.DS_Store
+Thumbs.db
