@@ -1,60 +1,67 @@
 # contesto
 
-Una mod per [Claude Code](https://claude.com/claude-code) che aggiunge un pannello laterale con quello che occupa la finestra di contesto della sessione: quanto spazio è usato, quanto ne resta e chi lo sta consumando.
+**English** · [Italiano](README.it.md)
+
+A mod for [Claude Code](https://claude.com/claude-code) that adds a side panel showing what fills the session's context window: how much is used, how much is left and what is using it.
 
 > [!IMPORTANT]
-> **Serve Claude Code 2.1.337 o successivo.** Controlla la tua versione da terminale:
+> **Requires Claude Code 2.1.337 or later.** Check your version from a terminal:
 >
 > ```
 > claude --version
 > ```
 >
-> Se è più vecchia, aggiorna con `claude update` e riapri Claude Code. Con una versione vecchia la mod non funziona (il pannello non compare o compare incompleto), ma Claude Code continua a funzionare normalmente.
+> If it is older, update with `claude update` and reopen Claude Code. With an older version the mod does not work (the panel does not appear, or appears incomplete), but Claude Code itself keeps working normally.
 
-<img src="docs/screenshot.png" alt="Il pannello Contesto: percentuale occupata, categorie, server MCP, skill, conversazione e file di memoria" width="360">
+<img src="docs/screenshot.png" alt="The Context panel: percentage used, categories, MCP servers, skills, conversation and memory files" width="360">
 
-> Progetto personale, non ufficiale e non collegato ad Anthropic.
+*(The screenshot shows the panel in Italian.)*
 
-## Cosa mostra
+> Personal project, unofficial and not affiliated with Anthropic.
 
-- **Contesto**: percentuale occupata, token usati sul totale e una barra colorata per categoria, con spazio libero e riserva per la compattazione.
-- **Per categoria**: istruzioni di sistema, strumenti, strumenti MCP, skill, memoria, conversazione.
-- **Server MCP**: per ogni server, i token occupati e quanti strumenti sono attivi o in attesa (quelli in attesa non occupano spazio).
-- **Skill**: le skill caricate nella sessione, quante volte e quanti token circa.
-- **Conversazione**: quanto pesano risultati e chiamate degli strumenti, risposte di Claude, i tuoi messaggi e gli allegati.
-- **File di memoria**: i `CLAUDE.md` e gli altri file di memoria caricati.
+## What it shows
 
-I numeri si aggiornano da soli dopo ogni risposta. Sono stime calcolate in locale: la mod non consuma token e non manda dati da nessuna parte.
+- **Context**: percentage used, tokens used out of the total and a bar colored by category, with free space and the autocompact buffer.
+- **By category**: system prompt, system tools, MCP tools, skills, memory, messages.
+- **MCP servers**: for each server, the tokens it takes and how many of its tools are loaded or deferred (deferred tools take no space).
+- **Skills**: the skills loaded in the session, how many times and roughly how many tokens.
+- **Conversation**: how much tool results and calls, Claude's replies, your messages and attachments weigh.
+- **Memory files**: the `CLAUDE.md` files and other memory files that are loaded.
 
-I testi del pannello sono in italiano.
+The numbers refresh on their own after every reply. They are estimates computed locally: the mod uses no tokens and sends no data anywhere.
 
-## Installazione
+The panel is in English or Italian: you pick the language when you install it (see [Language](#language)).
 
-Scegli **un solo** metodo: installarla due volte la farebbe caricare due volte.
+## Installation
 
-### Dentro Claude Code (consigliato)
+Pick **one** method only: installing it twice would load it twice.
 
-In una sessione di Claude Code nel terminale, scrivi:
+### Inside Claude Code (recommended)
+
+In a Claude Code session in the terminal, type:
 
 ```
 /plugin install contesto --marketplace Pietro-Raimondi/ModContextDetail
 ```
 
-1. Alla domanda `Add marketplace?` rispondi `y`.
-2. Scegli dove installarla: premi **Invio** per la prima opzione (per il tuo utente, così vale in tutti i progetti).
-3. Comparirà `Installed contesto. Plugin is now active.`: la mod è già attiva.
+1. When asked `Add marketplace?`, answer `y`.
+2. Choose where to install it: press **Enter** for the first option (for your user, so it applies to every project).
+3. Choose the panel language: `en` (English) or `it` (Italian).
+4. You will see `Installed contesto. Plugin is now active.`: the mod is already running.
 
-Lo stesso, da terminale fuori da Claude Code:
+The same from a terminal, outside Claude Code:
 
 ```
 claude plugin install contesto --marketplace Pietro-Raimondi/ModContextDetail
 ```
 
-Nell'app desktop, dove `/plugin` non c'è: premi **+** accanto alla casella del messaggio → **Plugins** → **Add marketplace** con `Pietro-Raimondi/ModContextDetail` → **Add plugin**.
+(add `--config language=it` for the Italian panel)
 
-### A mano, con git
+In the desktop app, where `/plugin` is not available: press **+** next to the message box → **Plugins** → **Add marketplace** with `Pietro-Raimondi/ModContextDetail` → **Add plugin**.
 
-La mod va nella cartella `~/.claude/skills/contesto`. Se esiste già (per esempio da un'installazione precedente), cancellala prima.
+### Manually, with git
+
+The mod goes in the `~/.claude/skills/contesto` folder. If it already exists (for example from an earlier install), delete it first.
 
 **Windows (PowerShell):**
 
@@ -62,58 +69,79 @@ La mod va nella cartella `~/.claude/skills/contesto`. Se esiste già (per esempi
 git clone https://github.com/Pietro-Raimondi/ModContextDetail.git "$HOME\.claude\skills\contesto"
 ```
 
-**macOS / Linux (o Git Bash su Windows):**
+**macOS / Linux (or Git Bash on Windows):**
 
 ```
 git clone https://github.com/Pietro-Raimondi/ModContextDetail.git ~/.claude/skills/contesto
 ```
 
-> Su Windows non usare `~` in PowerShell o nel Prompt dei comandi: git non lo capisce e creerebbe una cartella chiamata `~` dove ti trovi.
+> On Windows, do not use `~` in PowerShell or the Command Prompt: git does not understand it and would create a folder literally named `~` where you are.
 
-Poi **chiudi e riapri Claude Code**.
+Then **close and reopen Claude Code**.
 
-### A mano, senza git
+### Manually, without git
 
-1. Su GitHub premi **Code → Download ZIP**.
-2. Estrai lo ZIP: otterrai una cartella `ModContextDetail-main`.
-3. Rinominala in `contesto` e spostala in `~/.claude/skills/` (se la cartella `skills` non c'è, creala).
-4. Chiudi e riapri Claude Code.
+1. On GitHub press **Code → Download ZIP**.
+2. Extract the ZIP: you get a `ModContextDetail-main` folder.
+3. Rename it to `contesto` and move it into `~/.claude/skills/` (create the `skills` folder if it does not exist).
+4. Close and reopen Claude Code.
 
-Per controllare un'installazione a mano:
+To check a manual install:
 
 ```
 claude plugin validate "$HOME\.claude\skills\contesto"   # Windows (PowerShell)
 claude plugin validate ~/.claude/skills/contesto          # macOS / Linux
 ```
 
-## Uso
+## Usage
 
-- Il pannello si apre da solo all'inizio di ogni sessione, se nel terminale c'è abbastanza spazio.
-- Scrivi **`/contesto`** per aprirlo (o riportarlo in primo piano) quando vuoi.
-- Premi **`a`** o il pulsante **Aggiorna** per ricalcolare subito i numeri.
+- The panel opens on its own at the start of every session, if the terminal has enough room.
+- Type **`/ctx-detail`** to open it (or bring it to the front) whenever you like.
+- Press **`r`** or the **Refresh** button to recompute the numbers right away.
 
-## Aggiornare
+> The `r` key works only while the panel has the focus: after `/ctx-detail`, with **ctrl+x** then **tab**, or after clicking the panel. While you are typing in the message box, `r` just types an "r". Press **Esc** to go back to the message box.
 
-- **Installata dentro Claude Code:** da terminale `claude plugin update contesto`, poi in Claude Code `/reload-plugins` (o riavvialo).
-- **Installata con git:** `git pull` nella cartella `~/.claude/skills/contesto`, poi riavvia Claude Code.
-- **Installata dallo ZIP:** cancella la cartella e ripeti l'installazione.
+## Language
 
-## Disinstallare
+The panel is in English (`en`, the default) or Italian (`it`). To change the language after installing:
 
-- **Installata dentro Claude Code:** `claude plugin uninstall contesto`.
-- **Installata a mano:** cancella la cartella `~/.claude/skills/contesto`.
+- in Claude Code open **`/config`** and change the **Language** option of *contesto*;
+- or from a terminal (use `en` to switch back to English):
 
-Poi riavvia Claude Code.
+```
+echo '{"language":"it"}' | claude plugin configure contesto --values-stdin
+```
 
-## Problemi?
+This also works for manual installs (git or ZIP): those ask nothing at install time, so the panel starts in English until you change it in `/config`.
 
-- **Il pannello non compare:** controlla la versione con `claude --version` (serve la 2.1.337 o successiva), poi prova `/contesto`.
-- **Terminale stretto:** il pannello si apre da solo solo se c'è abbastanza spazio. Allarga la finestra o usa `/contesto`.
-- **Account di lavoro:** la tua organizzazione potrebbe non permettere i plugin.
-- Il sistema delle mod di Claude Code è recente: un aggiornamento futuro potrebbe richiedere modifiche alla mod.
+## Updating
 
-Per segnalare un problema apri una [Issue](https://github.com/Pietro-Raimondi/ModContextDetail/issues).
+- **Installed inside Claude Code:** from a terminal
 
-## Licenza
+  ```
+  claude plugin update contesto
+  ```
 
-[MIT](LICENSE): gratuita, puoi usarla, modificarla e ridistribuirla liberamente.
+  then `/reload-plugins` in Claude Code (or restart it).
+- **Installed with git:** `git pull` in the `~/.claude/skills/contesto` folder, then restart Claude Code.
+- **Installed from the ZIP:** delete the folder and install again.
+
+## Uninstalling
+
+- **Installed inside Claude Code:** `claude plugin uninstall contesto`.
+- **Installed manually:** delete the `~/.claude/skills/contesto` folder.
+
+Then restart Claude Code.
+
+## Troubleshooting
+
+- **The panel does not appear:** check your version with `claude --version` (2.1.337 or later is required), then try `/ctx-detail`.
+- **Narrow terminal:** the panel opens on its own only if there is enough room. Widen the window or use `/ctx-detail`.
+- **Work account:** your organization may not allow plugins.
+- The Claude Code mod system is new: a future update may require changes to the mod.
+
+To report a problem, open an [Issue](https://github.com/Pietro-Raimondi/ModContextDetail/issues).
+
+## License
+
+[MIT](LICENSE): free, you may use, modify and redistribute it.

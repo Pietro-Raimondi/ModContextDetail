@@ -2,12 +2,15 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, SessionContextBreakdown } from 'claude-code'
 
 import type { Fotografia, Riga, ServerMcp, SkillUsata, Stato, Voce } from '../types'
+import { testi, type Testi } from './testi'
 
 const PANNELLO = 'contesto'
+// Il motivo d'errore salvato quando manca il dettaglio: si traduce al disegno.
+const SENZA_DETTAGLIO = 'senza-dettaglio'
 const LARGHEZZA = 48
 
 const stato = atom({ plugin: 'contesto', key: 'stato' } as const, { foto: null, errore: null } as Stato, {
-  shape: 'stato-3',
+  shape: 'stato-4',
 })
 
 // Le skill il cui testo è stato caricato in questa sessione.
@@ -35,28 +38,6 @@ const COLORI: Record<string, string> = {
   custom_agents: TURCHESE,
 }
 
-const NOMI: Record<string, string> = {
-  system_prompt: 'Istruzioni di sistema',
-  system_tools: 'Strumenti',
-  mcp_tools: 'Strumenti MCP',
-  mcp_instructions: 'Istruzioni MCP',
-  custom_agents: 'Agenti',
-  memory_files: 'Memoria',
-  skills: 'Skill',
-  messages: 'Conversazione',
-  autocompact_buffer: 'Riserva compattazione',
-  compact_buffer: 'Riserva compattazione',
-  free_space: 'Spazio libero',
-}
-
-const ORIGINI: Record<string, string> = {
-  Project: 'Progetto',
-  User: 'Utente',
-  Local: 'Locale',
-  Managed: 'Gestito',
-  AutoMem: 'Memoria auto',
-}
-
 const ORDINE = { usato: 0, libero: 1, riserva: 2 } as const
 
 const pesanti = <T extends { token: number }>(voci: T[]): T[] => [...voci].sort((a, b) => b.token - a.token)
@@ -67,7 +48,8 @@ function fotografa(b: SessionContextBreakdown): Fotografia {
     // Gli schemi "deferred" non sono nella finestra: si contano per server, sotto.
     if (c.kind === 'deferred') continue
     categorie.push({
-      nome: (c.id && NOMI[c.id]) || c.name,
+      id: c.id ?? null,
+      nome: c.name,
       token: c.tokens,
       tipo: c.kind === 'free' ? 'libero' : c.kind === 'buffer' ? 'riserva' : 'usato',
       colore: (c.id && COLORI[c.id]) || GRIGIO,
@@ -89,15 +71,17 @@ function fotografa(b: SessionContextBreakdown): Fotografia {
 
   const m = b.messageBreakdown
   const conversazione: Voce[] = m
-    ? [
-        { nome: 'Risultati degli strumenti', token: m.toolResultTokens },
-        { nome: 'Chiamate agli strumenti', token: m.toolCallTokens },
-        { nome: 'Risposte di Claude', token: m.assistantMessageTokens },
-        { nome: 'I tuoi messaggi', token: m.userMessageTokens },
-        { nome: 'Allegati', token: m.attachmentTokens },
-        { nome: 'Contesto di sistema', token: m.redirectedContextTokens },
-        { nome: 'Non attribuito', token: m.unattributedTokens },
-      ].filter(v => v.token > 0)
+    ? (
+        [
+          { chiave: 'risultati', token: m.toolResultTokens },
+          { chiave: 'chiamate', token: m.toolCallTokens },
+          { chiave: 'risposte', token: m.assistantMessageTokens },
+          { chiave: 'messaggi', token: m.userMessageTokens },
+          { chiave: 'allegati', token: m.attachmentTokens },
+          { chiave: 'sistema', token: m.redirectedContextTokens },
+          { chiave: 'nonAttribuito', token: m.unattributedTokens },
+        ] satisfies Voce[]
+      ).filter(v => v.token > 0)
     : []
 
   const s = b.skills
@@ -112,7 +96,8 @@ function fotografa(b: SessionContextBreakdown): Fotografia {
     conversazione: pesanti(conversazione),
     memoria: pesanti(
       b.memoryFiles.map(f => ({
-        nome: `${ORIGINI[f.type] ?? f.type} · ${f.path.split(/[\\/]/).slice(-2).join('/')}`,
+        origine: f.type,
+        percorso: f.path.split(/[\\/]/).slice(-2).join('/'),
         token: f.tokens,
       })),
     ),
@@ -122,7 +107,7 @@ function fotografa(b: SessionContextBreakdown): Fotografia {
 async function aggiorna($: EngineInterface): Promise<void> {
   try {
     const { context } = await $.session.usage({ breakdown: 'summary' })
-    if (!context.breakdown) throw new Error('dettaglio non disponibile')
+    if (!context.breakdown) throw new Error(SENZA_DETTAGLIO)
     const foto = fotografa(context.breakdown)
     await update($, stato, () => ({ foto, errore: null }))
   } catch (e) {
@@ -135,7 +120,7 @@ async function aggiorna($: EngineInterface): Promise<void> {
 const migliaia = (n: number): string => {
   if (n < 1000) return String(Math.round(n))
   const [valore, unita] = n < 999_950 ? [n / 1000, 'k'] : [n / 1_000_000, 'M']
-  return valore.toFixed(1).replace('.', ',') + unita
+  return valore.toFixed(1) + unita
 }
 
 const quota = (n: number, di: number): string => {
@@ -189,21 +174,23 @@ const barraTotale = (foto: Fotografia, largo: number): Pezzo[] => {
 const somma = (foto: Fotografia, tipo: Riga['tipo']): number =>
   foto.categorie.filter(c => c.tipo === tipo).reduce((n, c) => n + c.token, 0)
 
-export const register: Register = on => {
+export const register: Register = (on, options) => {
+  const t: Testi = testi(options.language)
+
   on('session.start', async ($, e, next) => {
-    await $.command.register({ name: 'contesto', description: 'Mostra cosa sta occupando il contesto' })
+    await $.command.register({ name: 'ctx-detail', description: t.descrizioneComando })
     await aggiorna($)
     // Su un terminale stretto il pannello aperto da solo resta in attesa: va bene.
-    void $.ui.open({ id: PANNELLO, title: 'Contesto', columns: LARGHEZZA })
+    void $.ui.open({ id: PANNELLO, title: t.titolo, columns: LARGHEZZA })
 
     return next(e)
   })
 
-  on('command.run', { command: 'contesto' }, async $ => {
+  on('command.run', { command: 'ctx-detail' }, async $ => {
     await aggiorna($)
-    const aperto = await $.ui.open({ id: PANNELLO, title: 'Contesto', columns: LARGHEZZA, focus: true })
+    const aperto = await $.ui.open({ id: PANNELLO, title: t.titolo, columns: LARGHEZZA, focus: true })
 
-    return { text: aperto.isPlaced ? 'Pannello del contesto aperto.' : `Il pannello non si vede: ${aperto.reason}` }
+    return { text: aperto.isPlaced ? t.aperto : t.nonVisibile(String(aperto.reason)) }
   })
 
   on('session.measure', async ($, e, next) => {
@@ -228,7 +215,8 @@ export const register: Register = on => {
 
   on('ui.render', { component: 'Pane', requestId: PANNELLO }, async ($, e) => {
     const { Box, Text, Button } = $.ui.resolve(e)
-    const { foto, errore } = await read($, stato)
+    const { foto, errore: grezzo } = await read($, stato)
+    const errore = grezzo === SENZA_DETTAGLIO ? t.senzaDettaglio : grezzo
     const largo = Math.max(40, e.props.bodyColumns)
     // Dentro la scheda: tolti i due bordi e uno spazio per lato.
     const dentro = largo - 4
@@ -262,12 +250,12 @@ export const register: Register = on => {
     )
     const nota = (testo: string): Pezzo[] => [pz(stringi(testo, dentro), { tenue: true })]
 
-    const pulsante = <Button key="aggiorna" plain hotkey="a" label="Aggiorna" onPress={() => aggiorna($)} />
+    const pulsante = <Button key="aggiorna" plain hotkey="r" label={t.aggiorna} onPress={() => aggiorna($)} />
 
     if (!foto) {
       return (
         <Box flexDirection="column">
-          <Text dimColor>{errore ? `Dati non disponibili: ${errore}` : 'Nessun dato ancora.'}</Text>
+          <Text dimColor>{errore ? t.datiNonDisponibili(errore) : t.nessunDato}</Text>
           {pulsante}
         </Box>
       )
@@ -278,11 +266,11 @@ export const register: Register = on => {
     const testata: Pezzo[][] = [
       [
         pz(percento, { colore: VIOLA, forte: true }),
-        pz('  occupato'),
-        pz(suTotale.padStart(dentro - percento.length - 10), { tenue: true }),
+        pz(`  ${t.occupato}`),
+        pz(suTotale.padStart(dentro - percento.length - t.occupato.length - 2), { tenue: true }),
       ],
       barraTotale(foto, dentro),
-      nota(`libero ${migliaia(somma(foto, 'libero'))} · riserva ${migliaia(somma(foto, 'riserva'))}`),
+      nota(t.liberoRiserva(migliaia(somma(foto, 'libero')), migliaia(somma(foto, 'riserva')))),
     ]
 
     // Pallino, nome, barra, 7 per i token e 5 per la percentuale.
@@ -292,27 +280,32 @@ export const register: Register = on => {
     const massimo = Math.max(0, ...occupate.map(c => c.token))
     const categorie = occupate.map(c => [
       pz('● ', { colore: c.colore }),
-      pz(stringi(c.nome, nomeLargo) + ' '),
+      pz(stringi((c.id && t.categorie[c.id]) || c.nome, nomeLargo) + ' '),
       ...barra(c.token, massimo, barraLarga, c.colore),
       pz(migliaia(c.token).padStart(7), { forte: true }),
       pz(quota(c.token, foto.finestra).padStart(5), { tenue: true }),
     ])
 
-    // Pallino, nome, poi tre colonne di numeri allineate a destra.
-    const serverLargo = dentro - 21
+    // Pallino, nome, poi tre colonne di numeri allineate a destra, larghe quanto le intestazioni.
+    const [colToken, colAttivi, colAttesa] = t.colonneServer
+    const l1 = Math.max(5, colToken.length)
+    const l2 = Math.max(6, colAttivi.length) + 1
+    const l3 = Math.max(6, colAttesa.length) + 1
+    const serverLargo = dentro - 2 - l1 - l2 - l3
     const server: Pezzo[][] = foto.server.map(s => {
       const spento = s.attivi === 0
       return [
         pz(spento ? '○ ' : '● ', { colore: spento ? SPENTO : VERDE }),
         pz(stringi(nomeServer(s.nome), serverLargo), { tenue: spento }),
-        pz((spento ? '–' : migliaia(s.token)).padStart(5), { tenue: spento }),
-        pz(String(s.attivi).padStart(7), { colore: spento ? GRIGIO : VERDE }),
-        pz(String(s.inAttesa).padStart(7), { tenue: true }),
+        pz((spento ? '–' : migliaia(s.token)).padStart(l1), { tenue: spento }),
+        pz(String(s.attivi).padStart(l2), { colore: spento ? GRIGIO : VERDE }),
+        pz(String(s.inAttesa).padStart(l3), { tenue: true }),
       ]
     })
-    if (server.length > 0) server.unshift([pz('token attivi attesa'.padStart(dentro), { tenue: true })])
-    else server.push(nota('Nessuno strumento MCP.'))
-    if (foto.server.some(s => s.inAttesa > 0)) server.push(nota('In attesa: non occupano spazio.'))
+    const intestazione = colToken.padStart(l1) + colAttivi.padStart(l2) + colAttesa.padStart(l3)
+    if (server.length > 0) server.unshift([pz(intestazione.padStart(dentro), { tenue: true })])
+    else server.push(nota(t.nessunMcp))
+    if (foto.server.some(s => s.inAttesa > 0)) server.push(nota(t.inAttesa))
 
     const skill: Pezzo[][] = pesanti(await read($, usate)).map(s => [
       pz('● ', { colore: VERDE }),
@@ -320,35 +313,35 @@ export const register: Register = on => {
       pz(`×${s.volte}`.padStart(5), { tenue: true }),
       pz(migliaia(s.token).padStart(7), { forte: true }),
     ])
-    if (skill.length === 0) skill.push(nota('Nessuna skill usata finora.'))
+    if (skill.length === 0) skill.push(nota(t.nessunaSkill))
     if (foto.elenco) {
       const { incluse, totali, token } = foto.elenco
-      skill.push(nota(`In elenco: ${incluse} di ${totali} · ${migliaia(token)} token`))
+      skill.push(nota(t.inElenco(incluse, totali, migliaia(token))))
     }
 
     const primo = Math.max(0, ...foto.conversazione.map(v => v.token))
     const conversazione = foto.conversazione.map(v => [
-      pz(stringi(v.nome, dentro - 16) + ' '),
+      pz(stringi(t.conversazione[v.chiave], dentro - 16) + ' '),
       ...barra(v.token, primo, 8, VIOLA, '▰', '▱'),
       pz(migliaia(v.token).padStart(7)),
     ])
 
     const memoria = foto.memoria.map(v => [
-      pz(stringiPercorso(v.nome, dentro - 7)),
+      pz(stringiPercorso(`${t.origini[v.origine] ?? v.origine} · ${v.percorso}`, dentro - 7)),
       pz(migliaia(v.token).padStart(7), { colore: GIALLO }),
     ])
 
     return (
       <Box flexDirection="column">
-        {errore && <Text color="warning">Aggiornamento non riuscito: {errore}</Text>}
-        {scheda('Contesto', VIOLA, testata)}
-        {scheda('Per categoria', AZZURRO, categorie)}
-        {scheda('Server MCP', VERDE, server)}
-        {scheda('Skill', VERDE, skill)}
-        {scheda('Conversazione', VIOLA, conversazione.length ? conversazione : [nota('Ancora niente da mostrare.')])}
-        {scheda('File di memoria', GIALLO, memoria.length ? memoria : [nota('Nessun file di memoria.')])}
+        {errore && <Text color="warning">{t.aggiornamentoFallito(errore)}</Text>}
+        {scheda(t.schede.contesto, VIOLA, testata)}
+        {scheda(t.schede.categoria, AZZURRO, categorie)}
+        {scheda(t.schede.server, VERDE, server)}
+        {scheda(t.schede.skill, VERDE, skill)}
+        {scheda(t.schede.conversazione, VIOLA, conversazione.length ? conversazione : [nota(t.conversazioneVuota)])}
+        {scheda(t.schede.memoria, GIALLO, memoria.length ? memoria : [nota(t.nessunaMemoria)])}
         {pulsante}
-        <Text dimColor>Stime locali, non consumano token.</Text>
+        <Text dimColor>{t.stime}</Text>
       </Box>
     )
   })

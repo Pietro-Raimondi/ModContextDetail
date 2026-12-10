@@ -5,7 +5,7 @@ const PANE = {
   component: 'Pane',
   requestId: 'contesto',
   props: {
-    title: 'Contesto',
+    title: 'Context',
     isFocused: true,
     bodyColumns: 46,
     placement: 'dock',
@@ -63,126 +63,168 @@ const misura = (messaggi: number) => ({
   },
 })
 
-test('il pannello mostra il contesto e si aggiorna', async ($, on) => {
-  let messaggi = 41_500
-  const richieste: unknown[] = []
-  const aperture: unknown[] = []
-  let righeDiStato = 0
-  on('session.usage', (_, e) => {
-    richieste.push(e.breakdown)
+// Le frasi attese in ciascuna lingua; l'inglese è la lingua predefinita.
+const LINGUE = [
+  {
+    lingua: 'en',
+    options: {},
+    testata: /22% +used +44\.5k \/ 200\.0k/,
+    categoria: /● Messages +━+─* +41\.5k +21%/,
+    libero: /free 100\.0k · buffer 33\.0k/,
+    colonne: /token +loaded +deferred/,
+    conversazione: /Tool results +▰+▱* +30\.0k/,
+    memoria: /Project · .*CLAUDE\.md +250/,
+    prima: 'Messages ',
+    dopo: 'System prompt',
+    dopoRisposta: /used +63\.0k/,
+    dopoPulsante: /used +83\.0k/,
+    aperto: 'Context panel opened.',
+    senzaDati: /Data not available: breakdown not available/,
+    nessunaSkill: /No skills used yet/,
+    elenco: /Listed: 10 of 12 · 2\.4k tokens/,
+  },
+  {
+    lingua: 'it',
+    options: { language: 'it' },
+    testata: /22% +occupato +44\.5k \/ 200\.0k/,
+    categoria: /● Conversazione +━+─* +41\.5k +21%/,
+    libero: /libero 100\.0k · riserva 33\.0k/,
+    colonne: /token +attivi +attesa/,
+    conversazione: /Risultati degli strumenti +▰+▱* +30\.0k/,
+    memoria: /Progetto · .*CLAUDE\.md +250/,
+    prima: 'Conversazione ',
+    dopo: 'Istruzioni di sistema',
+    dopoRisposta: /occupato +63\.0k/,
+    dopoPulsante: /occupato +83\.0k/,
+    aperto: 'Pannello del contesto aperto.',
+    senzaDati: /Dati non disponibili: dettaglio non disponibile/,
+    nessunaSkill: /Nessuna skill usata finora/,
+    elenco: /In elenco: 10 di 12 · 2\.4k token/,
+  },
+] as const
 
-    return { value: misura(messaggi) } as never
+for (const L of LINGUE) {
+  test(`[${L.lingua}] il pannello mostra il contesto e si aggiorna`, { options: L.options }, async ($, on) => {
+    let messaggi = 41_500
+    const richieste: unknown[] = []
+    const aperture: unknown[] = []
+    let righeDiStato = 0
+    on('session.usage', (_, e) => {
+      richieste.push(e.breakdown)
+
+      return { value: misura(messaggi) } as never
+    })
+    on('command.register', () => ({ value: { command: 'ctx-detail' } }))
+    on('ui.open', (_, e) => {
+      aperture.push(e.columns)
+
+      return { value: { isPlaced: true } }
+    })
+    on('ui.status', () => {
+      righeDiStato += 1
+
+      return { value: undefined }
+    })
+    on('session.start', (_, e) => ({ cwd: e.cwd }))
+    on('session.measure', (_, e) => ({ changed: e.changed }))
+
+    await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+    expect(aperture).toEqual([48])
+
+    for (const surface of ['terminal', 'desktop'] as const) {
+      messaggi = 41_500
+      await $.session.measure({ context: { window: 200_000 }, rateLimits: [], changed: ['context'] })
+      const ui = await $.ui.mount({ ...PANE, surface })
+      const ha = async (testo: RegExp) => expect(await ui.find({ type: 'Text', text: testo })).toBeDefined()
+
+      await ha(L.testata)
+      await ha(L.categoria)
+      await ha(L.libero)
+      await ha(L.colonne)
+      await ha(/● linear +700 +1 +1/)
+      await ha(L.conversazione)
+      await ha(L.memoria)
+      expect(await ui.find({ type: 'Text', text: /mcp_tools_deferred/ })).toBeUndefined()
+
+      // La categoria più pesante viene prima.
+      const tutto = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('\n')
+      expect(tutto.indexOf(L.prima) < tutto.indexOf(L.dopo)).toBe(true)
+
+      // Le schede restano allineate: ogni riga è larga quanto il pannello.
+      const bordate = (await ui.findAll({ type: 'Text', text: /^[╭│╰].*[╮│╯]$/ })).map(x => x.text)
+      expect(bordate.length > 10).toBe(true)
+      expect(bordate.filter(x => x.length !== 46)).toEqual([])
+
+      // Dopo una risposta i numeri cambiano da soli.
+      messaggi = 60_000
+      await $.session.measure({ context: { window: 200_000 }, rateLimits: [], changed: ['context'] })
+      await ha(L.dopoRisposta)
+
+      // E anche con il pulsante.
+      messaggi = 80_000
+      await ui.press({ key: 'aggiorna' })
+      await ha(L.dopoPulsante)
+      await ui.unmount()
+    }
+
+    expect(richieste.every(r => r === 'summary')).toBe(true)
+    expect(righeDiStato).toBe(0)
   })
-  on('command.register', () => ({ value: { command: 'contesto' } }))
-  on('ui.open', (_, e) => {
-    aperture.push(e.columns)
 
-    return { value: { isPlaced: true } }
+  test(`[${L.lingua}] /ctx-detail apre il pannello`, { options: L.options }, async ($, on) => {
+    const aperture: unknown[] = []
+    on('session.usage', () => ({ value: misura(1_000) }) as never)
+    on('ui.open', (_, e) => {
+      aperture.push(e.columns)
+
+      return { value: { isPlaced: true } }
+    })
+
+    const esito = await $.command.run({
+      command: 'ctx-detail',
+      args: '',
+      origin: { kind: 'composer' },
+      presentation: { isFullscreen: true, columns: 160 },
+    } as never)
+
+    expect(aperture).toEqual([48])
+    expect(esito.text).toBe(L.aperto)
   })
-  on('ui.status', () => {
-    righeDiStato += 1
 
-    return { value: undefined }
-  })
-  on('session.start', (_, e) => ({ cwd: e.cwd }))
-  on('session.measure', (_, e) => ({ changed: e.changed }))
+  test(`[${L.lingua}] se i dati mancano lo dice`, { options: L.options }, async ($, on) => {
+    on('session.usage', () => ({ value: { startedAt: 0, rateLimits: [], context: { window: 200_000 } } }))
+    on('session.measure', (_, e) => ({ changed: e.changed }))
 
-  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
-  expect(aperture).toEqual([48])
-
-  for (const surface of ['terminal', 'desktop'] as const) {
-    messaggi = 41_500
     await $.session.measure({ context: { window: 200_000 }, rateLimits: [], changed: ['context'] })
-    const ui = await $.ui.mount({ ...PANE, surface })
+    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+
+    expect(await ui.find({ type: 'Text', text: L.senzaDati })).toBeDefined()
+    await ui.unmount()
+  })
+
+  test(`[${L.lingua}] la scheda Skill mostra quelle usate nella sessione`, { options: L.options }, async ($, on) => {
+    on('session.usage', () => ({ value: misura(1_000) }) as never)
+    on('session.measure', (_, e) => ({ changed: e.changed }))
+    on('skill.prompt', (_, e) => ({ text: e.text }))
+
+    await $.session.measure({ context: { window: 200_000 }, rateLimits: [], changed: ['context'] })
+    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
     const ha = async (testo: RegExp) => expect(await ui.find({ type: 'Text', text: testo })).toBeDefined()
 
-    await ha(/22% +occupato +44,5k \/ 200,0k/)
-    await ha(/● Conversazione +━+─* +41,5k +21%/)
-    await ha(/libero 100,0k · riserva 33,0k/)
-    await ha(/token +attivi +attesa/)
-    await ha(/● linear +700 +1 +1/)
-    await ha(/Risultati degli strumenti +▰+▱* +30,0k/)
-    await ha(/Progetto · .*CLAUDE\.md +250/)
-    expect(await ui.find({ type: 'Text', text: /mcp_tools_deferred/ })).toBeUndefined()
+    await ha(L.nessunaSkill)
+    await ha(L.elenco)
 
-    // La categoria più pesante viene prima.
-    const tutto = (await ui.findAll({ type: 'Text' })).map(t => t.text).join('\n')
-    expect(tutto.indexOf('Conversazione ') < tutto.indexOf('Istruzioni di sistema')).toBe(true)
+    await $.skill.prompt({ skill: 'tdd', text: 'x'.repeat(4_000) })
+    const esito = await $.skill.prompt({ skill: 'mattpocock-skills:code-review', text: 'y'.repeat(8_000) })
+    await $.skill.prompt({ skill: 'tdd', text: 'x'.repeat(4_000) })
 
-    // Le schede restano allineate: ogni riga è larga quanto il pannello.
+    // Il testo della skill passa com'era.
+    expect(esito.text.length).toBe(8_000)
+    await ha(/● tdd +×2 +2\.0k/)
+    await ha(/● mattpocock.*….*:code-review +×1 +2\.0k/)
+
     const bordate = (await ui.findAll({ type: 'Text', text: /^[╭│╰].*[╮│╯]$/ })).map(x => x.text)
-    expect(bordate.length > 10).toBe(true)
     expect(bordate.filter(x => x.length !== 46)).toEqual([])
-
-    // Dopo una risposta i numeri cambiano da soli.
-    messaggi = 60_000
-    await $.session.measure({ context: { window: 200_000 }, rateLimits: [], changed: ['context'] })
-    await ha(/occupato +63,0k/)
-
-    // E anche con il pulsante.
-    messaggi = 80_000
-    await ui.press({ key: 'aggiorna' })
-    await ha(/occupato +83,0k/)
     await ui.unmount()
-  }
-
-  expect(richieste.every(r => r === 'summary')).toBe(true)
-  expect(righeDiStato).toBe(0)
-})
-
-test('/contesto apre il pannello', async ($, on) => {
-  const aperture: unknown[] = []
-  on('session.usage', () => ({ value: misura(1_000) }) as never)
-  on('ui.open', (_, e) => {
-    aperture.push(e.columns)
-
-    return { value: { isPlaced: true } }
   })
-
-  const esito = await $.command.run({
-    command: 'contesto',
-    args: '',
-    origin: { kind: 'composer' },
-    presentation: { isFullscreen: true, columns: 160 },
-  } as never)
-
-  expect(aperture).toEqual([48])
-  expect(esito.text).toBe('Pannello del contesto aperto.')
-})
-
-test('se i dati mancano lo dice', async ($, on) => {
-  on('session.usage', () => ({ value: { startedAt: 0, rateLimits: [], context: { window: 200_000 } } }))
-  on('session.measure', (_, e) => ({ changed: e.changed }))
-
-  await $.session.measure({ context: { window: 200_000 }, rateLimits: [], changed: ['context'] })
-  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-
-  expect(await ui.find({ type: 'Text', text: /Dati non disponibili/ })).toBeDefined()
-  await ui.unmount()
-})
-
-test('la scheda Skill mostra quelle usate nella sessione', async ($, on) => {
-  on('session.usage', () => ({ value: misura(1_000) }) as never)
-  on('session.measure', (_, e) => ({ changed: e.changed }))
-  on('skill.prompt', (_, e) => ({ text: e.text }))
-
-  await $.session.measure({ context: { window: 200_000 }, rateLimits: [], changed: ['context'] })
-  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  const ha = async (testo: RegExp) => expect(await ui.find({ type: 'Text', text: testo })).toBeDefined()
-
-  await ha(/Nessuna skill usata finora/)
-  await ha(/In elenco: 10 di 12 · 2,4k token/)
-
-  await $.skill.prompt({ skill: 'tdd', text: 'x'.repeat(4_000) })
-  const esito = await $.skill.prompt({ skill: 'mattpocock-skills:code-review', text: 'y'.repeat(8_000) })
-  await $.skill.prompt({ skill: 'tdd', text: 'x'.repeat(4_000) })
-
-  // Il testo della skill passa com'era.
-  expect(esito.text.length).toBe(8_000)
-  await ha(/● tdd +×2 +2,0k/)
-  await ha(/● mattpocock.*….*:code-review +×1 +2,0k/)
-
-  const bordate = (await ui.findAll({ type: 'Text', text: /^[╭│╰].*[╮│╯]$/ })).map(x => x.text)
-  expect(bordate.filter(x => x.length !== 46)).toEqual([])
-  await ui.unmount()
-})
+}

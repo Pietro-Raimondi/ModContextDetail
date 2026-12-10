@@ -1,8 +1,21 @@
-export type Riga = { nome: string; token: number; tipo: 'usato' | 'libero' | 'riserva'; colore: string }
+// I nomi da mostrare si traducono al disegno: qui restano le chiavi, così un cambio di lingua vale subito.
+
+export type Riga = { id: string | null; nome: string; token: number; tipo: 'usato' | 'libero' | 'riserva'; colore: string }
 
 export type ServerMcp = { nome: string; token: number; attivi: number; inAttesa: number }
 
-export type Voce = { nome: string; token: number }
+export type ChiaveConversazione =
+  | 'risultati'
+  | 'chiamate'
+  | 'risposte'
+  | 'messaggi'
+  | 'allegati'
+  | 'sistema'
+  | 'nonAttribuito'
+
+export type Voce = { chiave: ChiaveConversazione; token: number }
+
+export type FileMemoria = { origine: string; percorso: string; token: number }
 
 export type SkillUsata = { nome: string; volte: number; token: number }
 
@@ -14,7 +27,7 @@ export type Fotografia = {
   categorie: Riga[]
   server: ServerMcp[]
   conversazione: Voce[]
-  memoria: Voce[]
+  memoria: FileMemoria[]
 }
 
 export type Stato = { foto: Fotografia | null; errore: string | null }

@@ -1,7 +1,16 @@
 {
   "name": "contesto",
-  "version": "0.3.2",
-  "description": "Pannello laterale che mostra cosa occupa il contesto",
+  "version": "0.4.0",
+  "description": "Side panel showing what is taking up the context window",
   "author": { "name": "Pietro Raimondi" },
-  "types": "./types/index.d.ts"
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "language": {
+      "type": "string",
+      "title": "Language",
+      "description": "Language of the panel: en (English) or it (Italiano)",
+      "default": "en",
+      "options": ["en", "it"]
+    }
+  }
 }
