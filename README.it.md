@@ -109,7 +109,7 @@ Per cambiarla dopo, in una sessione di Claude Code scrivi:
 /plugin configure contesto@pietro-raimondi
 ```
 
-Scegli `en` o `it` per **Language**, poi **chiudi e riapri Claude Code**: la nuova lingua vale dalla sessione successiva.
+Scegli `en` o `it` per **Language**, poi scrivi `/reload-plugins` (o riavvia Claude Code) per applicarla.
 
 Da terminale (macOS, Linux o Git Bash su Windows; in PowerShell non funziona), sostituendo `it` con `en` per l'inglese:
 

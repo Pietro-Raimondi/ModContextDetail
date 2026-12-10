@@ -13,9 +13,7 @@ A mod for [Claude Code](https://claude.com/claude-code) that adds a side panel s
 >
 > If it is older, update with `claude update` and reopen Claude Code. With an older version the mod does not work (the panel does not appear, or appears incomplete), but Claude Code itself keeps working normally.
 
-<img src="docs/screenshot.png" alt="The Context panel: percentage used, categories, MCP servers, skills, conversation and memory files" width="360">
-
-*(The screenshot shows the panel in Italian.)*
+<img src="docs/screenshot-en.png" alt="The Context panel: percentage used, categories, MCP servers, skills, conversation and memory files" width="360">
 
 > Personal project, unofficial and not affiliated with Anthropic.
 
@@ -111,7 +109,7 @@ To change it later, type this in a Claude Code session:
 /plugin configure contesto@pietro-raimondi
 ```
 
-Pick `en` or `it` for **Language**, then **close and reopen Claude Code**: the new language applies from the next session.
+Pick `en` or `it` for **Language**, then type `/reload-plugins` (or restart Claude Code) to apply it.
 
 From a terminal (macOS, Linux or Git Bash on Windows; it does not work in PowerShell), replacing `it` with `en` for English:
 
