@@ -1,6 +1,7 @@
 {
   "name": "contesto",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Pannello laterale che mostra cosa occupa il contesto",
+  "author": { "name": "Pietro Raimondi" },
   "types": "./types/index.d.ts"
 }
