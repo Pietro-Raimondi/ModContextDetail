@@ -103,16 +103,25 @@ claude plugin validate ~/.claude/skills/contesto          # macOS / Linux
 
 ## Language
 
-The panel is in English (`en`, the default) or Italian (`it`). To change the language after installing:
+The panel is in English (`en`, the default) or Italian (`it`). If you installed it with `/plugin install`, you picked the language during the install.
 
-- in Claude Code open **`/config`** and change the **Language** option of *contesto*;
-- or from a terminal (use `en` to switch back to English):
+To change it later, type this in a Claude Code session:
 
 ```
-echo '{"language":"it"}' | claude plugin configure contesto --values-stdin
+/plugin configure contesto@pietro-raimondi
 ```
 
-This also works for manual installs (git or ZIP): those ask nothing at install time, so the panel starts in English until you change it in `/config`.
+Pick `en` or `it` for **Language**, then **close and reopen Claude Code**: the new language applies from the next session.
+
+From a terminal (macOS, Linux or Git Bash on Windows; it does not work in PowerShell), replacing `it` with `en` for English:
+
+```
+echo '{"language":"it"}' | claude plugin configure contesto@pietro-raimondi --values-stdin
+```
+
+If you installed it manually (git or ZIP), the install asks nothing and the panel starts in English. To change the language use the same commands with `contesto@skills-dir` instead of `contesto@pietro-raimondi`.
+
+> The full name to use is the one `claude plugin list` shows.
 
 ## Updating
 

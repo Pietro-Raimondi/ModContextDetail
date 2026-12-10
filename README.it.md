@@ -101,16 +101,25 @@ claude plugin validate ~/.claude/skills/contesto          # macOS / Linux
 
 ## Lingua
 
-Il pannello è in inglese (`en`, predefinito) o in italiano (`it`). Per cambiare lingua dopo l'installazione:
+Il pannello è in inglese (`en`, predefinito) o in italiano (`it`). Se l'hai installata con `/plugin install`, la lingua te l'ha chiesta durante l'installazione.
 
-- in Claude Code apri **`/config`** e cambia l'opzione **Language** di *contesto*;
-- oppure da terminale (con `en` per tornare all'inglese):
+Per cambiarla dopo, in una sessione di Claude Code scrivi:
 
 ```
-echo '{"language":"it"}' | claude plugin configure contesto --values-stdin
+/plugin configure contesto@pietro-raimondi
 ```
 
-Vale anche per le installazioni a mano (git o ZIP): lì l'installazione non chiede niente, quindi il pannello parte in inglese finché non cambi lingua da `/config`.
+Scegli `en` o `it` per **Language**, poi **chiudi e riapri Claude Code**: la nuova lingua vale dalla sessione successiva.
+
+Da terminale (macOS, Linux o Git Bash su Windows; in PowerShell non funziona), sostituendo `it` con `en` per l'inglese:
+
+```
+echo '{"language":"it"}' | claude plugin configure contesto@pietro-raimondi --values-stdin
+```
+
+Se l'hai installata a mano (git o ZIP), l'installazione non chiede niente e il pannello parte in inglese. Per cambiare lingua usa gli stessi comandi con `contesto@skills-dir` al posto di `contesto@pietro-raimondi`.
+
+> Il nome completo da usare è quello che mostra `claude plugin list`.
 
 ## Aggiornare
 
