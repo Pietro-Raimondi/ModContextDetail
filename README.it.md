@@ -13,7 +13,7 @@ Una mod per [Claude Code](https://claude.com/claude-code) che aggiunge un pannel
 >
 > Se è più vecchia, aggiorna con `claude update` e riapri Claude Code. Con una versione vecchia la mod non funziona (il pannello non compare o compare incompleto), ma Claude Code continua a funzionare normalmente.
 
-<img src="docs/screenshot.png" alt="Il pannello Contesto: percentuale occupata, categorie, server MCP, skill, conversazione e file di memoria" width="360">
+<img src="docs/screenshot-it.png" alt="Il pannello Contesto: percentuale occupata, categorie, server MCP, skill, conversazione e file di memoria" width="360">
 
 > Progetto personale, non ufficiale e non collegato ad Anthropic.
 
