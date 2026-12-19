@@ -15,8 +15,11 @@ export type Testi = {
   aggiornamentoFallito: (errore: string) => string
   aggiorna: string
   stime: string
-  schede: { contesto: string; categoria: string; server: string; skill: string; conversazione: string; memoria: string }
+  comeAprire: string
+  schede: { contesto: string; agenti: string; categoria: string; server: string; skill: string; conversazione: string; memoria: string }
   occupato: string
+  nessunAgente: string
+  agenteInAttesa: string
   liberoRiserva: (libero: string, riserva: string) => string
   colonneServer: [string, string, string]
   nessunMcp: string
@@ -41,8 +44,10 @@ const en: Testi = {
   aggiornamentoFallito: errore => `Refresh failed: ${errore}`,
   aggiorna: 'Refresh',
   stime: 'Local estimates, they use no tokens.',
+  comeAprire: 'Click a title to open or close it.',
   schede: {
     contesto: 'Context',
+    agenti: 'Agents at work',
     categoria: 'By category',
     server: 'MCP servers',
     skill: 'Skills',
@@ -50,6 +55,8 @@ const en: Testi = {
     memoria: 'Memory files',
   },
   occupato: 'used',
+  nessunAgente: 'No agents at work.',
+  agenteInAttesa: 'waiting',
   liberoRiserva: (libero, riserva) => `free ${libero} · buffer ${riserva}`,
   colonneServer: ['token', 'loaded', 'deferred'],
   nessunMcp: 'No MCP tools.',
@@ -94,8 +101,10 @@ const it: Testi = {
   aggiornamentoFallito: errore => `Aggiornamento non riuscito: ${errore}`,
   aggiorna: 'Aggiorna',
   stime: 'Stime locali, non consumano token.',
+  comeAprire: 'Clic su un titolo per aprire o chiudere.',
   schede: {
     contesto: 'Contesto',
+    agenti: 'Agenti al lavoro',
     categoria: 'Per categoria',
     server: 'Server MCP',
     skill: 'Skill',
@@ -103,6 +112,8 @@ const it: Testi = {
     memoria: 'File di memoria',
   },
   occupato: 'occupato',
+  nessunAgente: 'Nessun agente al lavoro.',
+  agenteInAttesa: 'in attesa',
   liberoRiserva: (libero, riserva) => `libero ${libero} · riserva ${riserva}`,
   colonneServer: ['token', 'attivi', 'attesa'],
   nessunMcp: 'Nessuno strumento MCP.',

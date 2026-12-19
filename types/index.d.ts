@@ -19,6 +19,18 @@ export type FileMemoria = { origine: string; percorso: string; token: number }
 
 export type SkillUsata = { nome: string; volte: number; token: number }
 
+export type Sezione = 'contesto' | 'agenti' | 'categoria' | 'server' | 'skill' | 'conversazione' | 'memoria'
+
+export type Agente = {
+  id: string
+  descrizione: string
+  tipo: string
+  modello: string | null
+  inAttesa: boolean
+  secondi: number
+  token: number
+}
+
 export type Fotografia = {
   elenco: { incluse: number; totali: number; token: number } | null
   totale: number
@@ -34,6 +46,6 @@ export type Stato = { foto: Fotografia | null; errore: string | null }
 
 declare module 'claude-code' {
   interface PluginState {
-    contesto: { stato: Shaped<Stato>; usate: Shaped<SkillUsata[]> }
+    contesto: { stato: Shaped<Stato>; usate: Shaped<SkillUsata[]>; agenti: Shaped<Agente[]>; chiuse: Shaped<Sezione[]> }
   }
 }

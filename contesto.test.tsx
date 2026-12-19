@@ -1,4 +1,4 @@
-import { expect, test } from 'claude-code/testing'
+import { expect, mock, test } from 'claude-code/testing'
 
 const PANE = {
   plugin: 'contesto',
@@ -228,3 +228,84 @@ for (const L of LINGUE) {
     await ui.unmount()
   })
 }
+
+for (const [lingua, vuoto, attesa] of [
+  ['en', /No agents at work/, /Explore · waiting/],
+  ['it', /Nessun agente al lavoro/, /Explore · in attesa/],
+] as const) {
+  test(`[${lingua}] la scheda degli agenti segue chi è al lavoro`, { options: { language: lingua } }, async ($, on) => {
+    const agente = (id: string, status: string, extra: object = {}) => ({
+      id,
+      description: `compito ${id}`,
+      type: 'Explore',
+      status,
+      startTime: 0,
+      tokenCount: 12_300,
+      ...extra,
+    })
+    let elenco: object[] = []
+    const orologio = mock.clock(on)
+    on('agent.list', () => ({ value: elenco }) as never)
+    on('session.usage', () => ({ value: misura(1_000) }) as never)
+    on('command.register', () => ({ value: { command: 'ctx-detail' } }))
+    on('ui.open', () => ({ value: { isPlaced: true } }))
+    on('session.start', (_, e) => ({ cwd: e.cwd }))
+
+    await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+    const cerca = (testo: RegExp) => ui.find({ type: 'Text', text: testo })
+    expect(await cerca(vuoto)).toBeDefined()
+
+    // Compaiono da soli, senza nessuna risposta di Claude; finiti e fermi no.
+    elenco = [
+      agente('uno', 'running', { model: 'claude-haiku-5-5', description: 'cerca\nnel codice '.repeat(5) }),
+      agente('due', 'waiting'),
+      agente('tre', 'completed'),
+      agente('quattro', 'idle'),
+    ]
+    await orologio.advance(66_000)
+    expect(await cerca(/● cerca nel codice .*… +1m 06s +12\.3k/)).toBeDefined()
+    expect(await cerca(/Explore · haiku-5-5/)).toBeDefined()
+    expect(await cerca(/● compito due +1m 06s/)).toBeDefined()
+    expect(await cerca(attesa)).toBeDefined()
+    expect(await cerca(/compito (tre|quattro)/)).toBeUndefined()
+
+    const bordate = (await ui.findAll({ type: 'Text', text: /^[╭│╰].*[╮│╯]$/ })).map(x => x.text)
+    expect(bordate.filter(x => x.length !== 46)).toEqual([])
+
+    elenco = []
+    await orologio.advance(2_000)
+    expect(await cerca(vuoto)).toBeDefined()
+    await ui.unmount()
+  })
+}
+
+test('le sezioni si chiudono e si riaprono, con il totale da chiuse', async ($, on) => {
+  on('session.usage', () => ({ value: misura(1_000) }) as never)
+  on('session.measure', (_, e) => ({ changed: e.changed }))
+  await $.session.measure({ context: { window: 200_000 }, rateLimits: [], changed: ['context'] })
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  const cerca = (testo: RegExp) => ui.find({ type: 'Text', text: testo })
+
+  // Di partenza sono tutte aperte.
+  expect((await ui.findAll({ type: 'Text', text: /^▾ / })).length).toBe(7)
+  expect(await cerca(/^▸ /)).toBeUndefined()
+  expect((await ui.findAll({ type: 'Text', text: /^▾ / })).map(x => x.text).slice(0, 3)).toEqual([
+    '▾ Context',
+    '▾ By category',
+    '▾ Agents at work',
+  ])
+  expect(await cerca(/● linear/)).toBeDefined()
+
+  await ui.press({ key: 'sezione-server' })
+  expect(await cerca(/● linear/)).toBeUndefined()
+  expect(await cerca(/^700$/)).toBeDefined()
+  await ui.press({ key: 'sezione-server' })
+  expect(await cerca(/● linear/)).toBeDefined()
+  await ui.press({ key: 'sezione-categoria' })
+  expect(await cerca(/● Messages/)).toBeUndefined()
+  expect(await cerca(/▸ By category/)).toBeDefined()
+  await ui.press({ key: 'sezione-categoria' })
+  expect(await cerca(/● Messages/)).toBeDefined()
+  await ui.unmount()
+})

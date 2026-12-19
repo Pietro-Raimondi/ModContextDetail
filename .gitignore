@@ -10,3 +10,6 @@ node_modules/
 # File di sistema
 .DS_Store
 Thumbs.db
+
+# Creato da Claude Code quando carica la mod con --plugin-dir
+tsconfig.json

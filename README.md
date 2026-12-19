@@ -13,7 +13,7 @@ A mod for [Claude Code](https://claude.com/claude-code) that adds a side panel s
 >
 > If it is older, update with `claude update` and reopen Claude Code. With an older version the mod does not work (the panel does not appear, or appears incomplete), but Claude Code itself keeps working normally.
 
-<img src="docs/screenshot-en.png" alt="The Context panel: percentage used, categories, MCP servers, skills, conversation and memory files" width="360">
+<img src="docs/screenshot-en.png" alt="The Context panel: percentage used, categories, agents at work, MCP servers, skills, conversation and memory files" width="360">
 
 > Personal project, unofficial and not affiliated with Anthropic.
 
@@ -21,10 +21,13 @@ A mod for [Claude Code](https://claude.com/claude-code) that adds a side panel s
 
 - **Context**: percentage used, tokens used out of the total and a bar colored by category, with free space and the autocompact buffer.
 - **By category**: system prompt, system tools, MCP tools, skills, memory, messages.
+- **Agents at work**: the subagents and teammates busy right now, with task, type, model, elapsed time and tokens used. It refreshes every 2 seconds.
 - **MCP servers**: for each server, the tokens it takes and how many of its tools are loaded or deferred (deferred tools take no space).
 - **Skills**: the skills loaded in the session, how many times and roughly how many tokens.
 - **Conversation**: how much tool results and calls, Claude's replies, your messages and attachments weigh.
 - **Memory files**: the `CLAUDE.md` files and other memory files that are loaded.
+
+Click a section title to collapse or expand it (from the keyboard: focus the panel, move to the title with **tab** and press **Enter**). Every session starts with all sections expanded; collapsed sections show their total in the title line.
 
 The numbers refresh on their own after every reply. They are estimates computed locally: the mod uses no tokens and sends no data anywhere.
 

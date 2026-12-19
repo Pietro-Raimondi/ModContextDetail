@@ -1,13 +1,15 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, SessionContextBreakdown } from 'claude-code'
 
-import type { Fotografia, Riga, ServerMcp, SkillUsata, Stato, Voce } from '../types'
+import type { Agente, Fotografia, Riga, Sezione, ServerMcp, SkillUsata, Stato, Voce } from '../types'
 import { testi, type Testi } from './testi'
 
 const PANNELLO = 'contesto'
 // Il motivo d'errore salvato quando manca il dettaglio: si traduce al disegno.
 const SENZA_DETTAGLIO = 'senza-dettaglio'
 const LARGHEZZA = 48
+// Ogni quanto si rilegge l'elenco degli agenti.
+const PASSO_AGENTI = 2_000
 
 const stato = atom({ plugin: 'contesto', key: 'stato' } as const, { foto: null, errore: null } as Stato, {
   shape: 'stato-4',
@@ -15,6 +17,12 @@ const stato = atom({ plugin: 'contesto', key: 'stato' } as const, { foto: null, 
 
 // Le skill il cui testo è stato caricato in questa sessione.
 const usate = atom({ plugin: 'contesto', key: 'usate' } as const, [] as SkillUsata[], { shape: 'usate-1' })
+
+// Gli agenti al lavoro adesso: non quelli finiti, né i compagni di squadra fermi.
+const agenti = atom({ plugin: 'contesto', key: 'agenti' } as const, [] as Agente[], { shape: 'agenti-1' })
+
+// Le sezioni chiuse: ogni sessione nuova riparte con tutte aperte.
+const chiuse = atom({ plugin: 'contesto', key: 'chiuse' } as const, [] as Sezione[], { shape: 'chiuse-1' })
 
 const VIOLA = '#a78bfa'
 const AZZURRO = '#60a5fa'
@@ -104,7 +112,34 @@ function fotografa(b: SessionContextBreakdown): Fotografia {
   }
 }
 
+async function aggiornaAgenti($: EngineInterface): Promise<void> {
+  let lista: Agente[] = []
+  try {
+    const tutti = await $.agent.list()
+    const attivi = tutti.filter(a => a.status === 'running' || a.status === 'waiting' || a.status === 'pending')
+    if (attivi.length > 0) {
+      const ora = await $.clock.now()
+      lista = attivi
+        .sort((a, b) => a.startTime - b.startTime)
+        .map(a => ({
+          id: a.id,
+          descrizione: a.description.replace(/\s+/g, ' ').trim(),
+          tipo: a.type,
+          modello: a.model?.replace(/^claude-/, '') ?? null,
+          inAttesa: a.status !== 'running',
+          secondi: Math.max(0, Math.floor((ora - a.startTime) / 1000)),
+          token: a.tokenCount,
+        }))
+    }
+  } catch {
+    // Senza elenco la scheda resta vuota: meglio che mostrare agenti già finiti.
+  }
+  // Si scrive solo se cambia qualcosa, per non ridisegnare a vuoto.
+  if (JSON.stringify(lista) !== JSON.stringify(await read($, agenti))) await update($, agenti, () => lista)
+}
+
 async function aggiorna($: EngineInterface): Promise<void> {
+  await aggiornaAgenti($)
   try {
     const { context } = await $.session.usage({ breakdown: 'summary' })
     if (!context.breakdown) throw new Error(SENZA_DETTAGLIO)
@@ -126,6 +161,12 @@ const migliaia = (n: number): string => {
 const quota = (n: number, di: number): string => {
   const p = di > 0 ? (n / di) * 100 : 0
   return p > 0 && p < 1 ? '<1%' : `${Math.round(p)}%`
+}
+
+const durata = (s: number): string => {
+  if (s < 60) return `${s}s`
+  const [grande, piccolo, unita] = s < 3600 ? [Math.floor(s / 60), s % 60, ['m', 's']] : [Math.floor(s / 3600), Math.floor((s % 3600) / 60), ['h', 'm']]
+  return `${grande}${unita[0]} ${String(piccolo).padStart(2, '0')}${unita[1]}`
 }
 
 const stringi = (testo: string, largo: number): string =>
@@ -176,10 +217,13 @@ const somma = (foto: Fotografia, tipo: Riga['tipo']): number =>
 
 export const register: Register = (on, options) => {
   const t: Testi = testi(options.language)
+  let battito: { cancel: () => void } | undefined
 
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'ctx-detail', description: t.descrizioneComando })
     await aggiorna($)
+    battito?.cancel()
+    battito = $.clock.every(PASSO_AGENTI, () => aggiornaAgenti($))
     // Su un terminale stretto il pannello aperto da solo resta in attesa: va bene.
     void $.ui.open({ id: PANNELLO, title: t.titolo, columns: LARGHEZZA })
 
@@ -226,28 +270,53 @@ export const register: Register = (on, options) => {
         {p.testo}
       </Text>
     )
-    const scheda = (titolo: string, colore: string, righe: Pezzo[][]) => (
-      <Box flexDirection="column">
-        <Text wrap="truncate-end">
-          <Text color={BORDO}>╭─ </Text>
+    const sezioniChiuse = await read($, chiuse)
+    const inverti = (id: Sezione) =>
+      update($, chiuse, prima => (prima.includes(id) ? prima.filter(x => x !== id) : [...prima, id]))
+    // Il titolo è un pulsante: apre e chiude. Da chiusa, la sezione è una riga sola con il suo totale.
+    const scheda = (id: Sezione, colore: string, righe: Pezzo[][], riassunto: string) => {
+      const aperta = !sezioniChiuse.includes(id)
+      const titolo = `${aperta ? '▾' : '▸'} ${t.schede[id]}`
+      const bottone = (
+        <Button key={`sezione-${id}`} plain onPress={() => inverti(id)}>
           <Text color={colore} bold>
             {titolo}
           </Text>
-          <Text color={BORDO}> {'─'.repeat(largo - titolo.length - 5)}╮</Text>
-        </Text>
-        {righe.map(pezzi => (
-          <Text wrap="truncate-end">
-            <Text color={BORDO}>│ </Text>
-            {pezzi.filter(p => p.testo !== '').map(disegna)}
-            {' '.repeat(Math.max(0, dentro - lunghezza(pezzi)))}
-            <Text color={BORDO}> │</Text>
+        </Button>
+      )
+      if (!aperta) {
+        return (
+          <Box flexDirection="row">
+            <Text color={BORDO}>── </Text>
+            {bottone}
+            <Text color={BORDO}> {'─'.repeat(Math.max(0, largo - titolo.length - riassunto.length - 8))} </Text>
+            <Text dimColor>{riassunto}</Text>
+            <Text color={BORDO}> ──</Text>
+          </Box>
+        )
+      }
+
+      return (
+        <Box flexDirection="column">
+          <Box flexDirection="row">
+            <Text color={BORDO}>╭─ </Text>
+            {bottone}
+            <Text color={BORDO}> {'─'.repeat(Math.max(0, largo - titolo.length - 5))}╮</Text>
+          </Box>
+          {righe.map(pezzi => (
+            <Text wrap="truncate-end">
+              <Text color={BORDO}>│ </Text>
+              {pezzi.filter(p => p.testo !== '').map(disegna)}
+              {' '.repeat(Math.max(0, dentro - lunghezza(pezzi)))}
+              <Text color={BORDO}> │</Text>
+            </Text>
+          ))}
+          <Text color={BORDO} wrap="truncate-end">
+            ╰{'─'.repeat(largo - 2)}╯
           </Text>
-        ))}
-        <Text color={BORDO} wrap="truncate-end">
-          ╰{'─'.repeat(largo - 2)}╯
-        </Text>
-      </Box>
-    )
+        </Box>
+      )
+    }
     const nota = (testo: string): Pezzo[] => [pz(stringi(testo, dentro), { tenue: true })]
 
     const pulsante = <Button key="aggiorna" plain hotkey="r" label={t.aggiorna} onPress={() => aggiorna($)} />
@@ -272,6 +341,18 @@ export const register: Register = (on, options) => {
       barraTotale(foto, dentro),
       nota(t.liberoRiserva(migliaia(somma(foto, 'libero')), migliaia(somma(foto, 'riserva')))),
     ]
+
+    // Due righe per agente: cosa fa, da quanto e con quanti token; sotto, tipo e modello.
+    const inCorso = await read($, agenti)
+    const alLavoro: Pezzo[][] = inCorso.flatMap(a => [
+      [
+        pz('● ', { colore: a.inAttesa ? GIALLO : VERDE }),
+        pz(stringi(a.descrizione, dentro - 17) + ' '),
+        pz(durata(a.secondi).padStart(7), { tenue: true }),
+        pz(migliaia(a.token).padStart(7), { forte: true }),
+      ],
+      nota(`  ${[a.tipo, a.modello, a.inAttesa ? t.agenteInAttesa : null].filter(Boolean).join(' · ')}`),
+    ])
 
     // Pallino, nome, barra, 7 per i token e 5 per la percentuale.
     const occupate = foto.categorie.filter(c => c.tipo === 'usato')
@@ -307,7 +388,8 @@ export const register: Register = (on, options) => {
     else server.push(nota(t.nessunMcp))
     if (foto.server.some(s => s.inAttesa > 0)) server.push(nota(t.inAttesa))
 
-    const skill: Pezzo[][] = pesanti(await read($, usate)).map(s => [
+    const caricate = await read($, usate)
+    const skill: Pezzo[][] = pesanti(caricate).map(s => [
       pz('● ', { colore: VERDE }),
       pz(stringiPercorso(s.nome, dentro - 14)),
       pz(`×${s.volte}`.padStart(5), { tenue: true }),
@@ -331,16 +413,25 @@ export const register: Register = (on, options) => {
       pz(migliaia(v.token).padStart(7), { colore: GIALLO }),
     ])
 
+    const totale = (voci: { token: number }[]) => migliaia(voci.reduce((n, v) => n + v.token, 0))
+
     return (
       <Box flexDirection="column">
         {errore && <Text color="warning">{t.aggiornamentoFallito(errore)}</Text>}
-        {scheda(t.schede.contesto, VIOLA, testata)}
-        {scheda(t.schede.categoria, AZZURRO, categorie)}
-        {scheda(t.schede.server, VERDE, server)}
-        {scheda(t.schede.skill, VERDE, skill)}
-        {scheda(t.schede.conversazione, VIOLA, conversazione.length ? conversazione : [nota(t.conversazioneVuota)])}
-        {scheda(t.schede.memoria, GIALLO, memoria.length ? memoria : [nota(t.nessunaMemoria)])}
+        {scheda('contesto', VIOLA, testata, percento)}
+        {scheda('categoria', AZZURRO, categorie, totale(occupate))}
+        {scheda('agenti', TURCHESE, alLavoro.length ? alLavoro : [nota(t.nessunAgente)], String(inCorso.length))}
+        {scheda('server', VERDE, server, totale(foto.server))}
+        {scheda('skill', VERDE, skill, String(caricate.length))}
+        {scheda(
+          'conversazione',
+          VIOLA,
+          conversazione.length ? conversazione : [nota(t.conversazioneVuota)],
+          totale(foto.conversazione),
+        )}
+        {scheda('memoria', GIALLO, memoria.length ? memoria : [nota(t.nessunaMemoria)], totale(foto.memoria))}
         {pulsante}
+        <Text dimColor>{t.comeAprire}</Text>
         <Text dimColor>{t.stime}</Text>
       </Box>
     )

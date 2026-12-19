@@ -13,7 +13,7 @@ Una mod per [Claude Code](https://claude.com/claude-code) che aggiunge un pannel
 >
 > Se è più vecchia, aggiorna con `claude update` e riapri Claude Code. Con una versione vecchia la mod non funziona (il pannello non compare o compare incompleto), ma Claude Code continua a funzionare normalmente.
 
-<img src="docs/screenshot-it.png" alt="Il pannello Contesto: percentuale occupata, categorie, server MCP, skill, conversazione e file di memoria" width="360">
+<img src="docs/screenshot-it.png" alt="Il pannello Contesto: percentuale occupata, categorie, agenti al lavoro, server MCP, skill, conversazione e file di memoria" width="360">
 
 > Progetto personale, non ufficiale e non collegato ad Anthropic.
 
@@ -21,10 +21,13 @@ Una mod per [Claude Code](https://claude.com/claude-code) che aggiunge un pannel
 
 - **Contesto**: percentuale occupata, token usati sul totale e una barra colorata per categoria, con spazio libero e riserva per la compattazione.
 - **Per categoria**: istruzioni di sistema, strumenti, strumenti MCP, skill, memoria, conversazione.
+- **Agenti al lavoro**: i subagenti e i compagni di squadra occupati in questo momento, con compito, tipo, modello, tempo trascorso e token usati. Si aggiorna ogni 2 secondi.
 - **Server MCP**: per ogni server, i token occupati e quanti strumenti sono attivi o in attesa (quelli in attesa non occupano spazio).
 - **Skill**: le skill caricate nella sessione, quante volte e quanti token circa.
 - **Conversazione**: quanto pesano risultati e chiamate degli strumenti, risposte di Claude, i tuoi messaggi e gli allegati.
 - **File di memoria**: i `CLAUDE.md` e gli altri file di memoria caricati.
+
+Un clic sul titolo di una sezione la chiude o la apre (da tastiera: dai il focus al pannello, raggiungi il titolo con **tab** e premi **Invio**). Ogni sessione parte con tutte le sezioni aperte; quelle chiuse mostrano il totale nella riga del titolo.
 
 I numeri si aggiornano da soli dopo ogni risposta. Sono stime calcolate in locale: la mod non consuma token e non manda dati da nessuna parte.
 
