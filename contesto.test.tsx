@@ -309,3 +309,16 @@ test('le sezioni si chiudono e si riaprono, con il totale da chiuse', async ($, 
   expect(await cerca(/● Messages/)).toBeDefined()
   await ui.unmount()
 })
+
+test('in fondo al pannello c\'è la versione', async ($, on) => {
+  on('fs.read', () => ({ value: '{"version":"9.8.7"}' }) as never)
+  on('session.usage', () => ({ value: misura(1_000) }) as never)
+  on('command.register', () => ({ value: { command: 'ctx-detail' } }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+
+  expect(await ui.find({ type: 'Text', text: /contesto v9\.8\.7/ })).toBeDefined()
+  await ui.unmount()
+})

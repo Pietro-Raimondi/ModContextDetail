@@ -24,6 +24,9 @@ const agenti = atom({ plugin: 'contesto', key: 'agenti' } as const, [] as Agente
 // Le sezioni chiuse: ogni sessione nuova riparte con tutte aperte.
 const chiuse = atom({ plugin: 'contesto', key: 'chiuse' } as const, [] as Sezione[], { shape: 'chiuse-1' })
 
+const versione = atom({ plugin: 'contesto', key: 'versione' } as const, null as string | null, {
+  shape: 'versione-1',
+})
 const VIOLA = '#a78bfa'
 const AZZURRO = '#60a5fa'
 const VERDE = '#34d399'
@@ -152,6 +155,15 @@ async function aggiorna($: EngineInterface): Promise<void> {
   }
 }
 
+async function leggiVersione($: EngineInterface): Promise<void> {
+  try {
+    const manifesto = JSON.parse(await $.fs.read(`${$.plugin.root}/.claude-plugin/plugin.json`)) as { version: string }
+    await update($, versione, () => manifesto.version)
+  } catch {
+    // Senza manifesto si mostra il pannello senza numero di versione.
+  }
+}
+
 const migliaia = (n: number): string => {
   if (n < 1000) return String(Math.round(n))
   const [valore, unita] = n < 999_950 ? [n / 1000, 'k'] : [n / 1_000_000, 'M']
@@ -221,6 +233,7 @@ export const register: Register = (on, options) => {
 
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'ctx-detail', description: t.descrizioneComando })
+    await leggiVersione($)
     await aggiorna($)
     battito?.cancel()
     battito = $.clock.every(PASSO_AGENTI, () => aggiornaAgenti($))
@@ -413,6 +426,7 @@ export const register: Register = (on, options) => {
       pz(migliaia(v.token).padStart(7), { colore: GIALLO }),
     ])
 
+    const numero = await read($, versione)
     const totale = (voci: { token: number }[]) => migliaia(voci.reduce((n, v) => n + v.token, 0))
 
     return (
@@ -433,6 +447,7 @@ export const register: Register = (on, options) => {
         {pulsante}
         <Text dimColor>{t.comeAprire}</Text>
         <Text dimColor>{t.stime}</Text>
+        {numero && <Text dimColor>contesto v{numero}</Text>}
       </Box>
     )
   })

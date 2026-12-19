@@ -31,6 +31,8 @@ Click a section title to collapse or expand it (from the keyboard: focus the pan
 
 The numbers refresh on their own after every reply. They are estimates computed locally: the mod uses no tokens and sends no data anywhere.
 
+The version number is shown at the bottom of the panel.
+
 The panel is in English or Italian: you pick the language when you install it (see [Language](#language)).
 
 ## Installation

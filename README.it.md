@@ -31,6 +31,8 @@ Un clic sul titolo di una sezione la chiude o la apre (da tastiera: dai il focus
 
 I numeri si aggiornano da soli dopo ogni risposta. Sono stime calcolate in locale: la mod non consuma token e non manda dati da nessuna parte.
 
+In fondo al pannello c'è il numero di versione.
+
 Il pannello è in inglese o in italiano: la lingua si sceglie durante l'installazione (vedi [Lingua](#lingua)).
 
 ## Installazione

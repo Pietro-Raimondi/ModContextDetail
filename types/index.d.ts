@@ -46,6 +46,8 @@ export type Stato = { foto: Fotografia | null; errore: string | null }
 
 declare module 'claude-code' {
   interface PluginState {
-    contesto: { stato: Shaped<Stato>; usate: Shaped<SkillUsata[]>; agenti: Shaped<Agente[]>; chiuse: Shaped<Sezione[]> }
+    contesto: { stato: Shaped<Stato>; usate: Shaped<SkillUsata[]>; agenti: Shaped<Agente[]>; chiuse: Shaped<Sezione[]>
+      versione: Shaped<string | null>
+    }
   }
 }
