@@ -8,6 +8,8 @@ const PANNELLO = 'contesto'
 // Il motivo d'errore salvato quando manca il dettaglio: si traduce al disegno.
 const SENZA_DETTAGLIO = 'senza-dettaglio'
 const LARGHEZZA = 48
+// Nessuno sfondo proprio: il pannello mostra quello del terminale, qualunque sia.
+const SFONDO = 'transparent'
 // Ogni quanto si rilegge l'elenco degli agenti.
 const PASSO_AGENTI = 2_000
 
@@ -238,14 +240,14 @@ export const register: Register = (on, options) => {
     battito?.cancel()
     battito = $.clock.every(PASSO_AGENTI, () => aggiornaAgenti($))
     // Su un terminale stretto il pannello aperto da solo resta in attesa: va bene.
-    void $.ui.open({ id: PANNELLO, title: t.titolo, columns: LARGHEZZA })
+    void $.ui.open({ id: PANNELLO, title: t.titolo, columns: LARGHEZZA, backgroundColor: SFONDO })
 
     return next(e)
   })
 
   on('command.run', { command: 'ctx-detail' }, async $ => {
     await aggiorna($)
-    const aperto = await $.ui.open({ id: PANNELLO, title: t.titolo, columns: LARGHEZZA, focus: true })
+    const aperto = await $.ui.open({ id: PANNELLO, title: t.titolo, columns: LARGHEZZA, focus: true, backgroundColor: SFONDO })
 
     return { text: aperto.isPlaced ? t.aperto : t.nonVisibile(String(aperto.reason)) }
   })

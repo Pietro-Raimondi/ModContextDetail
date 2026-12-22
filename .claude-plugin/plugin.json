@@ -1,6 +1,6 @@
 {
   "name": "contesto",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Side panel showing what is taking up the context window",
   "author": { "name": "Pietro Raimondi" },
   "types": "./types/index.d.ts",
