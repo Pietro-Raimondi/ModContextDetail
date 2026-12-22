@@ -138,6 +138,8 @@ If you installed it manually (git or ZIP), the install asks nothing and the pane
 - **Installed with git:** `git pull` in the `~/.claude/skills/contesto` folder, then restart Claude Code.
 - **Installed from the ZIP:** delete the folder and install again.
 
+What changed in each version: [Changelog](CHANGELOG.md).
+
 ## Uninstalling
 
 - **Installed inside Claude Code:** `claude plugin uninstall contesto`.

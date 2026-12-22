@@ -138,6 +138,8 @@ Se l'hai installata a mano (git o ZIP), l'installazione non chiede niente e il p
 - **Installata con git:** `git pull` nella cartella `~/.claude/skills/contesto`, poi riavvia Claude Code.
 - **Installata dallo ZIP:** cancella la cartella e ripeti l'installazione.
 
+Cosa è cambiato in ogni versione: [Changelog](CHANGELOG.it.md).
+
 ## Disinstallare
 
 - **Installata dentro Claude Code:** `claude plugin uninstall contesto`.
